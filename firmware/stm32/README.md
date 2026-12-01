@@ -15,6 +15,7 @@ HZF-5M-93 ──USB──> RK3588 ──拍图/推理──> UART 921600 ──>
 - 两边都留了二进制图像帧协议：如果以后换成 DVP 并口摄像头（OV2640 等），把 STM32 切到
   `CAMERA_MODE=1`，图像就在 STM32 端缩好后直接发，3588 不用开摄像头。
 
+目标开发板：**野火 F407 霸天虎 V1**（核心板 F407 Core，STM32F407ZGT6，25 MHz 晶振）。
 目标芯片：**STM32F407ZGT6**（LQFP144，1 MB Flash，192 KB RAM = 128 KB SRAM + 64 KB CCM）。
 链接脚本 `STM32F407ZGTx_FLASH.ld` 和启动文件、`-DSTM32F407xx` 都按这个型号，不用改。
 
@@ -64,25 +65,29 @@ python edge/rk3588/serial_bridge.py --port /dev/ttyS3 --camera 0 --fake cup
 默认 921600 8N1；改波特率只改 `LINK_UART_BAUD`，两侧要一致。3588 若是 RS232/RS485 电平，
 中间要加电平转换。调试日志可选：USART3（PB10/PB11，115200），把 `BOARD_LOG_ENABLE` 改成 `1`。
 
-### 3.3 板载外设（按正点原子探索者 F407 的接法）
+霸天虎底板上 CH340 的 USB 转串口默认就并在 USART1（PA9/PA10）上，所以也可以直接把板上
+`USB转串口` 那个 Mini USB 口插到 3588 的 USB，3588 上会多出 `/dev/ttyUSB0`，连线更省事；
+CH340 跑 921600 偶发不稳时把两侧降到 460800。
+
+### 3.3 板载外设（野火霸天虎 V1）
 
 | 功能 | 引脚 | 有效电平 |
 | --- | --- | --- |
-| LED0（结果灯） | PF9 | 低电平亮 |
-| LED1（心跳） | PF10 | 低电平亮 |
-| 按键（触发） | PA0 | 按下为高 |
+| LED0（结果灯） | PF6（RGB 红灯） | 低电平亮 |
+| LED1（心跳） | PF7（RGB 绿灯） | 低电平亮 |
+| 按键（触发） | PA0（KEY1） | 按下为高 |
 
 LED0：常亮 = 杯子；慢闪 500 ms = 瓶子；熄灭 = 空工位；快闪 100 ms = 采集/通信错误。
 
-芯片是 ZGT6 只说明容量和外设够用，**灯和按键接在哪由底板决定**。如果底板不是探索者
-（比如 ZGT6 最小系统板），先确认板上 LED / 按键的实际引脚，再改 `board/board_pins.h`
-里的 `BOARD_LED_PORT`、`BOARD_LED0_PIN`、`BOARD_LED1_PIN`、`BOARD_LED_ACTIVE_LOW`、
-`BOARD_KEY_*`；底板只有一颗灯时，第二颗（心跳）空着不接即可，不影响触发和结果。
+霸天虎的 RGB 灯是共阳接 3.3V，PF6/PF7/PF8 分别对应红/绿/蓝，所以固件里
+`BOARD_LED_ACTIVE_LOW=1`；蓝色 PF8 没用到，想加第三种状态可以直接加。
+KEY1（PA0）带外部下拉和硬件消抖，按下为高，`BOARD_KEY_ACTIVE_HIGH=1`。
+换底板时只改 `board/board_pins.h` 里的 `BOARD_LED_*` / `BOARD_KEY_*`，逻辑不用动。
 
 ### 3.4 可选：DCMI 并口摄像头（OV2640）
 
-仅当 `CAMERA_MODE=1` 时使用。默认按正点原子探索者 F407 + OV2640 模块给引脚，
-第一次上板请对照底板丝印核对，全部集中在 `board_pins.h`：
+仅当 `CAMERA_MODE=1` 时使用。下面的引脚是 OV2640 在正点原子探索者上的接法，霸天虎 V1
+的摄像头座引脚不同，用 DCMI 前请按野火原理图改 `board_pins.h`，不要直接照抄：
 
 | OV2640 | STM32F407 | 说明 |
 | --- | --- | --- |

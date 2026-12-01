@@ -25,7 +25,7 @@ extern "C" {
 
 /* ------------------------- 时钟参数 ------------------------------- */
 #if !defined(HSE_VALUE)
-#define HSE_VALUE               8000000U  /* 8 MHz 晶振，按板子实际晶振改 */
+#define HSE_VALUE               25000000U /* 野火霸天虎 25 MHz 晶振；正点原子探索者为 8 MHz */
 #endif
 
 #if !defined(HSE_STARTUP_TIMEOUT)

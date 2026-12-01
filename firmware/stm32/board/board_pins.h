@@ -1,9 +1,9 @@
 /**
  * board_pins.h —— 全部接线集中在这里
  *
- * 目标 MCU：STM32F407ZGT6（LQFP144，1 MB Flash / 192 KB RAM）。
- * 默认引脚按“正点原子探索者 F407”给出；ZGT6 最小系统板等其它底板，
- * 先查清板上 LED / 按键实际引脚再改这里，其余代码不动。
+ * 目标开发板：野火 F407 霸天虎 V1（核心板 EBF F407 Core，STM32F407ZGT6，25 MHz 晶振）。
+ * 板载 RGB 灯：PF6=红、PF7=绿、PF8=蓝，共阳接 3.3V，低电平点亮；
+ * 按键 KEY1 = PA0，外部下拉，按下为高电平。
  * 第一次上板请对照底板丝印逐项核对（README 里有核对清单）。
  */
 #ifndef BOARD_PINS_H
@@ -12,15 +12,15 @@
 #include "stm32f4xx_hal.h"
 
 /* ------------------------------------------------------------------ */
-/* 状态灯：默认 PF9 / PF10，低电平点亮                                  */
+/* 状态灯：野火霸天虎 RGB 灯，PF6=红 / PF7=绿，共阳、低电平点亮          */
 /* ------------------------------------------------------------------ */
 #define BOARD_LED_PORT              GPIOF
-#define BOARD_LED0_PIN              GPIO_PIN_9
-#define BOARD_LED1_PIN              GPIO_PIN_10
+#define BOARD_LED0_PIN              GPIO_PIN_6
+#define BOARD_LED1_PIN              GPIO_PIN_7
 #define BOARD_LED_ACTIVE_LOW        1
 
 /* ------------------------------------------------------------------ */
-/* 触发按键：默认 WK_UP（PA0），按下为高电平                            */
+/* 触发按键：霸天虎 KEY1（PA0），外部下拉，按下为高电平                */
 /* ------------------------------------------------------------------ */
 #define BOARD_KEY_PORT              GPIOA
 #define BOARD_KEY_PIN               GPIO_PIN_0

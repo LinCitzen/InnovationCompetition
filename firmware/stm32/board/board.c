@@ -19,7 +19,7 @@ void board_init(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* 168 MHz：HSE 8 MHz 优先，失败时退回 HSI 16 MHz，保证还能跑           */
+/* 168 MHz：HSE 25 MHz（霸天虎），失败时退回 HSI 16 MHz，保证还能跑     */
 /* ------------------------------------------------------------------ */
 static void clock_init(void)
 {
@@ -33,7 +33,7 @@ static void clock_init(void)
     osc.HSEState = RCC_HSE_ON;
     osc.PLL.PLLState = RCC_PLL_ON;
     osc.PLL.PLLSource = RCC_PLLSOURCE_HSE;
-    osc.PLL.PLLM = 8;                 /* 8 MHz / 8 = 1 MHz 参考 */
+    osc.PLL.PLLM = (HSE_VALUE / 1000000U); /* 25 MHz / 25 = 1 MHz 参考 */
     osc.PLL.PLLN = 336;               /* 1 MHz * 336 = 336 MHz VCO */
     osc.PLL.PLLP = RCC_PLLP_DIV2;     /* 168 MHz */
     osc.PLL.PLLQ = 7;                 /* 48 MHz（USB/SDIO 用） */
