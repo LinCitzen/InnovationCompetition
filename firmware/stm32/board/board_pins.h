@@ -1,0 +1,117 @@
+/**
+ * board_pins.h —— 全部接线集中在这里
+ *
+ * 换板卡、换摄像头模块时只改本文件，其余代码不动。
+ * 默认值按“正点原子探索者 F407 + OV2640 模块”的常见接法给出，
+ * 第一次上板请对照底板丝印逐项核对（README 里有核对清单）。
+ */
+#ifndef BOARD_PINS_H
+#define BOARD_PINS_H
+
+#include "stm32f4xx_hal.h"
+
+/* ------------------------------------------------------------------ */
+/* 状态灯：默认 PF9 / PF10，低电平点亮                                  */
+/* ------------------------------------------------------------------ */
+#define BOARD_LED_PORT              GPIOF
+#define BOARD_LED0_PIN              GPIO_PIN_9
+#define BOARD_LED1_PIN              GPIO_PIN_10
+#define BOARD_LED_ACTIVE_LOW        1
+
+/* ------------------------------------------------------------------ */
+/* 触发按键：默认 WK_UP（PA0），按下为高电平                            */
+/* ------------------------------------------------------------------ */
+#define BOARD_KEY_PORT              GPIOA
+#define BOARD_KEY_PIN               GPIO_PIN_0
+#define BOARD_KEY_ACTIVE_HIGH       1
+
+/* ------------------------------------------------------------------ */
+/* 与 RK3588 通信的串口：USART1，PA9/PA10，921600 8N1                   */
+/* TX 用 DMA2 Stream7 Channel4                                         */
+/* ------------------------------------------------------------------ */
+#define LINK_UART_INSTANCE          USART1
+#define LINK_UART_IRQn              USART1_IRQn
+#define LINK_UART_BAUD              921600u
+#define LINK_UART_TX_PORT           GPIOA
+#define LINK_UART_TX_PIN            GPIO_PIN_9
+#define LINK_UART_RX_PORT           GPIOA
+#define LINK_UART_RX_PIN            GPIO_PIN_10
+#define LINK_UART_AF                GPIO_AF7_USART1
+#define LINK_UART_TX_DMA_INSTANCE   DMA2_Stream7
+#define LINK_UART_TX_DMA_CHANNEL    DMA_CHANNEL_4
+#define LINK_UART_TX_DMA_IRQn       DMA2_Stream7_IRQn
+#define LINK_UART_TX_DMA_IRQHandler DMA2_Stream7_IRQHandler
+
+/* ------------------------------------------------------------------ */
+/* 调试日志串口（可选）：USART3，PB10/PB11                             */
+/* 打开后可以看采集、识别、超时的过程；默认关闭，避免占用引脚            */
+/* ------------------------------------------------------------------ */
+#define BOARD_LOG_ENABLE            0
+#define BOARD_LOG_INSTANCE          USART3
+#define BOARD_LOG_TX_PORT           GPIOB
+#define BOARD_LOG_TX_PIN            GPIO_PIN_10
+#define BOARD_LOG_BAUD              115200u
+#define BOARD_LOG_AF                GPIO_AF7_USART3
+
+/* ------------------------------------------------------------------ */
+/* OV2640 DCMI 并口（AF13）                                            */
+/* D0..D7 / PIXCLK / HSYNC / VSYNC                                     */
+/* ------------------------------------------------------------------ */
+#define CAM_AF                      GPIO_AF13_DCMI
+
+#define CAM_D0_PORT                 GPIOC
+#define CAM_D0_PIN                  GPIO_PIN_6
+#define CAM_D1_PORT                 GPIOC
+#define CAM_D1_PIN                  GPIO_PIN_7
+#define CAM_D2_PORT                 GPIOC
+#define CAM_D2_PIN                  GPIO_PIN_8
+#define CAM_D3_PORT                 GPIOC
+#define CAM_D3_PIN                  GPIO_PIN_9
+#define CAM_D4_PORT                 GPIOC
+#define CAM_D4_PIN                  GPIO_PIN_10
+#define CAM_D5_PORT                 GPIOC
+#define CAM_D5_PIN                  GPIO_PIN_11
+#define CAM_D6_PORT                 GPIOE
+#define CAM_D6_PIN                  GPIO_PIN_5
+#define CAM_D7_PORT                 GPIOE
+#define CAM_D7_PIN                  GPIO_PIN_6
+
+#define CAM_PIXCLK_PORT             GPIOA
+#define CAM_PIXCLK_PIN              GPIO_PIN_6
+#define CAM_HSYNC_PORT              GPIOA
+#define CAM_HSYNC_PIN               GPIO_PIN_4
+#define CAM_VSYNC_PORT              GPIOB
+#define CAM_VSYNC_PIN               GPIO_PIN_7
+
+/* ------------------------------------------------------------------ */
+/* SCCB（软件 I2C）：默认 PB8=SCL，PB9=SDA，开漏输出                     */
+/* ------------------------------------------------------------------ */
+#define CAM_SCL_PORT                GPIOB
+#define CAM_SCL_PIN                 GPIO_PIN_8
+#define CAM_SDA_PORT                GPIOB
+#define CAM_SDA_PIN                 GPIO_PIN_9
+
+/* ------------------------------------------------------------------ */
+/* 摄像头 XCLK：默认由 TIM1_CH1 在 PA8 上输出 12 MHz 方波               */
+/* 模块自带晶振时把 CAM_XCLK_FROM_MCU 改成 0                            */
+/* ------------------------------------------------------------------ */
+#define CAM_XCLK_FROM_MCU           1
+#define CAM_XCLK_PORT               GPIOA
+#define CAM_XCLK_PIN                GPIO_PIN_8
+#define CAM_XCLK_AF                 GPIO_AF1_TIM1
+#define CAM_XCLK_TIM_INSTANCE       TIM1
+#define CAM_XCLK_HZ                 12000000u
+
+/* ------------------------------------------------------------------ */
+/* PWDN / RESET：模块上电默认接好时保持 0，不占用 MCU 引脚              */
+/* 需要 MCU 控制时把 CAM_PWDN_ENABLED / CAM_RESET_ENABLED 改成 1        */
+/* ------------------------------------------------------------------ */
+#define CAM_PWDN_ENABLED            0
+#define CAM_PWDN_PORT               GPIOG
+#define CAM_PWDN_PIN                GPIO_PIN_9
+
+#define CAM_RESET_ENABLED           0
+#define CAM_RESET_PORT              GPIOG
+#define CAM_RESET_PIN               GPIO_PIN_10
+
+#endif /* BOARD_PINS_H */
