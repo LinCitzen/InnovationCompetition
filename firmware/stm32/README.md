@@ -15,6 +15,9 @@ HZF-5M-93 ──USB──> RK3588 ──拍图/推理──> UART 921600 ──>
 - 两边都留了二进制图像帧协议：如果以后换成 DVP 并口摄像头（OV2640 等），把 STM32 切到
   `CAMERA_MODE=1`，图像就在 STM32 端缩好后直接发，3588 不用开摄像头。
 
+目标芯片：**STM32F407ZGT6**（LQFP144，1 MB Flash，192 KB RAM = 128 KB SRAM + 64 KB CCM）。
+链接脚本 `STM32F407ZGTx_FLASH.ld` 和启动文件、`-DSTM32F407xx` 都按这个型号，不用改。
+
 ## 1. 目录
 
 ```
@@ -61,7 +64,7 @@ python edge/rk3588/serial_bridge.py --port /dev/ttyS3 --camera 0 --fake cup
 默认 921600 8N1；改波特率只改 `LINK_UART_BAUD`，两侧要一致。3588 若是 RS232/RS485 电平，
 中间要加电平转换。调试日志可选：USART3（PB10/PB11，115200），把 `BOARD_LOG_ENABLE` 改成 `1`。
 
-### 3.3 板载外设
+### 3.3 板载外设（按正点原子探索者 F407 的接法）
 
 | 功能 | 引脚 | 有效电平 |
 | --- | --- | --- |
@@ -70,6 +73,11 @@ python edge/rk3588/serial_bridge.py --port /dev/ttyS3 --camera 0 --fake cup
 | 按键（触发） | PA0 | 按下为高 |
 
 LED0：常亮 = 杯子；慢闪 500 ms = 瓶子；熄灭 = 空工位；快闪 100 ms = 采集/通信错误。
+
+芯片是 ZGT6 只说明容量和外设够用，**灯和按键接在哪由底板决定**。如果底板不是探索者
+（比如 ZGT6 最小系统板），先确认板上 LED / 按键的实际引脚，再改 `board/board_pins.h`
+里的 `BOARD_LED_PORT`、`BOARD_LED0_PIN`、`BOARD_LED1_PIN`、`BOARD_LED_ACTIVE_LOW`、
+`BOARD_KEY_*`；底板只有一颗灯时，第二颗（心跳）空着不接即可，不影响触发和结果。
 
 ### 3.4 可选：DCMI 并口摄像头（OV2640）
 
@@ -177,4 +185,5 @@ st-flash write build/stm32_cam_link.bin 0x08000000
 | TRIGGER_ONLY | 13 KB | 6 KB |
 | DCMI | 19 KB | 46 KB |
 
-F407ZGT6 有 1 MB Flash / 128 KB SRAM。DMA 不能访问 CCM，DCMI 帧缓存必须留在 SRAM。
+F407ZGT6 有 1 MB Flash / 192 KB RAM，其中 128 KB SRAM 可被 DMA 访问、64 KB 在 CCM。
+DMA 不能访问 CCM，DCMI 帧缓存必须留在 SRAM。
