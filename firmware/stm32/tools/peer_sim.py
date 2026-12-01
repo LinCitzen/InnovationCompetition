@@ -100,6 +100,13 @@ def main() -> int:
     args = parser.parse_args()
 
     args.ser = serial.Serial(args.port, args.baud, timeout=0.2)
+    # 野火霸天虎的 CH340 带一键 ISP 电路：RTS 高会把 BOOT0 拉高，按复位就误进
+    # bootloader。这里把 RTS 放低、DTR 保持释放，保证复位后正常跑用户程序。
+    try:
+        args.ser.dtr = True
+        args.ser.rts = False
+    except Exception:
+        pass
     print(f"打开 {args.port} @ {args.baud}，等待 STM32 的帧…… Ctrl+C 退出")
 
     buf = bytearray()

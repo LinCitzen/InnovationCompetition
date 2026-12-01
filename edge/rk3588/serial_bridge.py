@@ -240,6 +240,13 @@ def main() -> int:
     predictor = Predictor(args.weights, args.fake)
     camera = Camera(args.camera) if args.camera is not None else None
     ser = serial.Serial(args.port, args.baud, timeout=0.2)
+    # 若 3588 通过霸天虎板载 CH340 连接，RTS 高会把 BOOT0 拉高，复位就进
+    # bootloader；这里把 RTS 放低，保证 STM32 复位后跑用户程序。
+    try:
+        ser.dtr = True
+        ser.rts = False
+    except Exception:
+        pass
     if camera is None:
         print(f"打开 {args.port} @ {args.baud}，等待 STM32 的图像帧…… Ctrl+C 退出")
     else:
