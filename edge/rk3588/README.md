@@ -96,3 +96,23 @@ python edge/rk3588/check_output.py "$baseline_dir/expected.npy" "$baseline_dir/r
 ```
 
 板端文件通过校验后，`run-01/benchmark.log` 就是这一组输入的官方基线记录。后续用同一个模型、输入和单核配置对照自研后端，并统一计时范围。
+
+## 6. 接 STM32 与 USB 摄像头（串口推理桥）
+
+`serial_bridge.py` 把摄像头链路接起来：STM32 发 `TRIGGER,<seq>`，3588 从 USB 摄像头
+（HZF-5M-93 / OV5693，UVC）抓一帧，裁中间正方形并缩成 64×64 灰度，用
+`workstation/model.py` 的 `WorkstationCNN` 推理，再回 `RESULT,<seq>,<label>,<score>`。
+
+```bash
+# 在仓库根目录
+pip install pyserial numpy opencv-python
+python edge/rk3588/serial_bridge.py --port /dev/ttyS3 --baud 921600 --camera 0 \
+  --weights edge/rk3588/workstation/workstation_cnn.pt
+```
+
+- 摄像头插 3588 的 USB 口，先 `ls /dev/video*` 确认编号。
+- 还没训练权重时加 `--fake cup`（或 `bottle` / `empty`），固定回一类，先把触发、拍照、点灯跑通。
+- 不加 `--camera` 时，脚本仍能接收 STM32 自己采集发来的 64×64 灰度二进制帧（DVP 摄像头模式）。
+
+STM32 侧固件、接线和协议见 [firmware/stm32/README.md](../../firmware/stm32/README.md)。
+

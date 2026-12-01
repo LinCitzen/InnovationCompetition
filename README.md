@@ -11,3 +11,8 @@
 [在 RK3588 上测量官方 RKNN 基线](edge/rk3588/README.md)
 
 [工位物品识别](edge/rk3588/workstation/README.md) 暂定。
+
+## STM32F407 固件
+
+[摄像头采集与 RK3588 串口链路](firmware/stm32/README.md)
+
