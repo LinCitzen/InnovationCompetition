@@ -3,7 +3,8 @@ set -euo pipefail
 export LC_ALL=C
 
 usage() {
-  printf '%s\n' '用法 bash benchmark_pair.sh 官方模型包 自研模型包 [轮数 [每次计时次数 [测速例程目录]]]'
+  printf '%s\n' '用法 bash benchmark_pair.sh 官方模型或目录 自研模型或目录 [轮数 [每次计时次数 [测速例程目录]]]'
+  printf '%s\n' '传入目录时使用其中的 conv_relu.rknn。用例清单和输入位于官方模型所在目录。'
   printf '%s\n' '默认 6 轮，每次计时 100 次，测速例程位于 /root/rk3588-baseline-sasara。'
 }
 
@@ -28,14 +29,24 @@ if ! [[ "$rounds" =~ ^[1-9][0-9]{0,9}$ && "$iterations" =~ ^[1-9][0-9]{0,9}$ ]] 
   fail '请指定正整数轮数和每次计时次数。'
 fi
 
-official_dir="$(cd -- "$1" && pwd -P)"
-writer_dir="$(cd -- "$2" && pwd -P)"
+model_path() {
+  local path="$1" directory
+  if [[ -d "$path" ]]; then
+    path="$path/conv_relu.rknn"
+  fi
+  directory="$(cd -- "$(dirname -- "$path")" && pwd -P)" || return 1
+  printf '%s/%s\n' "$directory" "$(basename -- "$path")"
+}
+
+official_model="$(model_path "$1")"
+writer_model="$(model_path "$2")"
+official_dir="${official_model%/*}"
 runtime_dir="$(cd -- "${5:-/root/rk3588-baseline-sasara}" && pwd -P)"
 benchmark="$runtime_dir/rknn_benchmark"
 case_file="$official_dir/cases.txt"
 declare -A models=(
-  [official]="$official_dir/conv_relu.rknn"
-  [writer]="$writer_dir/conv_relu.rknn"
+  [official]="$official_model"
+  [writer]="$writer_model"
 )
 [[ -x "$benchmark" ]] || fail "找不到可执行的测速程序 $benchmark"
 for file in "$case_file" "${models[official]}" "${models[writer]}"; do

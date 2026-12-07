@@ -2,15 +2,13 @@
 
 用固定的 `8×8` 单通道输入和全 `1` 的 `3×3` 卷积核验证 Conv＋MaxPool。电脑生成模型、模拟推理和核对输出。RK3588 板使用 Rockchip 官方 `rknn_benchmark` 计时。每个命令块都标明执行位置。
 
+工位 CNN 的整图编译、优化和板测结果见 [整图编译与真机对比](../../docs/RK3588整图编译与真机对比.md)。
+
 ## 1. 在电脑上准备工具链
 
-打开 Bash 或 Zsh。以下命令使用当前开发电脑的 Python 3.11 和 RKNN-Toolkit2 2.5.0。课程板若有配套 SDK，按其依赖说明准备环境，并让模型转换工具和板端运行库使用配套版本。
+从仓库根目录用 Bash 或 Zsh 运行。以下命令使用 Python 3.11 和 RKNN-Toolkit2 2.5.0。课程板若有配套 SDK，按其依赖说明准备环境，并让模型转换工具和板端运行库使用配套版本。
 
 ```bash
-cd '/home/sasara/文档/HEU/课程相关/微型计算机系统设计/InnovationCompetition'
-git switch sasara
-git branch --show-current
-
 rknn_version=2.5.0
 baseline_dir="$PWD/local/rknn-baseline-$rknn_version"
 sdk_dir="$PWD/local/rknn-toolkit2-$rknn_version"

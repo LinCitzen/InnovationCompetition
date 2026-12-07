@@ -1,3 +1,5 @@
+"""Check the workstation TOP convolution and its weight tensor."""
+
 import json
 from pathlib import Path
 

@@ -1,0 +1,68 @@
+{
+  "result_id": "results-ab-SflwK5",
+  "status": "pre_optimization",
+  "config": {
+    "target": "RK3588",
+    "precision": "FP16",
+    "core_mask": 1,
+    "rounds": 6,
+    "warmup_calls_per_batch": 5,
+    "timed_calls_per_batch": 100,
+    "cases": [
+      "zeros",
+      "ones",
+      "center_impulse",
+      "corner_impulse",
+      "ramp",
+      "random"
+    ],
+    "absolute_tolerance": 0.001,
+    "rknn_runtime": "2.5.0",
+    "npu_driver": "0.9.0",
+    "benchmark_sha256": "6bace17c939e1b1a17bd527236df4669b3a37d5d819249238bff1c2bc1a1fce3"
+  },
+  "variants": {
+    "official": {
+      "model": "board-workstation/workstation_official.rknn",
+      "model_sha256": "1a33722f3387d44bacdfb3e506a8cff2954ee0c7e42838f70c7b906b8efa4202",
+      "numeric": {
+        "passed": 36,
+        "max_abs_error": 0.00019341707229614258,
+        "top1_matches": 36
+      },
+      "rknn_run_us": {
+        "count": 3600,
+        "mean": 147.21277777777777,
+        "p50": 141.0,
+        "p95": 191.04999999999973,
+        "p99": 244.0
+      },
+      "runtime_memory_bytes": {
+        "weight": 52608,
+        "workspace": 155648,
+        "dma_total": 245760
+      }
+    },
+    "writer": {
+      "model": "board-workstation/workstation_writer.rknn",
+      "model_sha256": "7525d3194f14772da4e4b7a9971f31c596e2b6d4f8a3eb889310ca6526c6d39b",
+      "numeric": {
+        "passed": 36,
+        "max_abs_error": 0.00023987889289855957,
+        "top1_matches": 36
+      },
+      "rknn_run_us": {
+        "count": 3600,
+        "mean": 144.90277777777777,
+        "p50": 141.0,
+        "p95": 189.0,
+        "p99": 214.20999999999503
+      },
+      "runtime_memory_bytes": {
+        "weight": 52608,
+        "workspace": 221376,
+        "dma_total": 299008
+      }
+    }
+  }
+}

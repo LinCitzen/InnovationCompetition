@@ -33,7 +33,7 @@
 
 ## 从 RK IR 生成单核模型
 
-生成脚本用 `rk-opt` 校验 IR，读 `top.Weight` 的位置名和 NPZ，再打包权重并生成单核任务。当前几何、缓冲区布局和寄存器配置限于实验中的 FP16 卷积，步长为 1 或 2，可选融合无上限的 ReLU。命令和值由已核对的固定配置、卷积属性和输出尺寸计算。FlatBuffers 图描述、地址绑定相关元数据和外层容器由同配置的官方模板提供。[生成脚本](rk3588_conv.py)
+生成脚本用 `rk-opt` 校验 IR，读 `top.Weight` 的位置名和 NPZ，再打包权重并生成单核任务。当前几何、缓冲区布局和寄存器配置限于实验中的 FP16 卷积，步长为 1 或 2，可选融合无上限的 ReLU。命令和值由已核对的固定配置、卷积属性和输出尺寸计算。此处 `--template` 路径中的 FlatBuffers 图描述、地址绑定元数据和外层容器由同配置的官方模板提供。[模板封装](backend/rknn/template.py)
 
 在实验工作树根目录执行下面的命令。`conv_relu_top.mlir` 及其 NPZ 由 TPU-MLIR 导入单卷积图生成，`tpu_bin` 指向该工具的 Python 环境。[环境配置](README.md#构建与运行)
 
@@ -41,10 +41,10 @@
 reference_dir=local/rknn-format/run-01/rk3588-single-core
 case_dir=local/rknn-format/top-to-single-core
 rk_opt=local/rk-opt-build-gcc/rk-opt
-python -B -m edge.rk3588.compiler.rknn_format "$reference_dir/conv.rknn"
+python -B -m edge.rk3588.compiler.tools.inspect_rknn "$reference_dir/conv.rknn"
 "$rk_opt" --allow-unregistered-dialect --mlir-print-debuginfo \
   --convert-top-to-rk "$case_dir/conv_relu_top.mlir" -o "$case_dir/conv_relu_rk.mlir"
-"$tpu_bin/python" -B -m edge.rk3588.compiler.rk3588_conv \
+"$tpu_bin/python" -B -m edge.rk3588.compiler.tools.compile_conv \
   "$case_dir/conv_relu_rk.mlir" --rk-opt "$rk_opt" \
   --template "$reference_dir/conv.rknn" --output "$case_dir/conv_relu.rknn"
 cmp "$case_dir/conv_relu.rknn" "$reference_dir/conv.rknn"

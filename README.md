@@ -8,6 +8,8 @@
 
 ## RK3588 实验
 
+[编译器构建与运行](edge/rk3588/compiler/README.md) · [整图编译与真机对比](docs/RK3588整图编译与真机对比.md)
+
 [在 RK3588 上测量官方 RKNN 基线](edge/rk3588/README.md)
 
 [工位物品识别](edge/rk3588/workstation/README.md) 暂定。
