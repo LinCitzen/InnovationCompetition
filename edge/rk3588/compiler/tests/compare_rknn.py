@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from ..rknn_format import HEADER_SIZE, RknnModel
+from ..backend.rknn.format import HEADER_SIZE, RknnModel
 
 # The numbers are FlatBuffers field IDs. A vector type gives its element
 # width in bytes, and a list contains one child table type.
@@ -26,10 +26,11 @@ LAYOUT = {
         18: "I", 19: "I", 20: "I",
     },
     "node": {
-        1: "text", 2: "text", 3: "B", 4: 4, 5: 4, 7: "B", 8: "conv_attrs",
+        1: "text", 2: "text", 3: "B", 4: 4, 5: 4, 7: "B", 8: "node_attrs",
         9: 1, 10: 4, 11: 4, 12: 4, 13: "B",
     },
     "conv_attrs": {0: "text", 1: 4, 3: 4, 4: 4, 5: 4},
+    "max_pool_attrs": {0: "text", 2: 4, 3: 4, 4: 4, 6: 4},
     "quant": {0: 4, 1: 4, 2: 4},
     "binding": {0: "text", 1: 8, 2: 8},
     "producer": {0: "text", 1: "I"},
@@ -38,6 +39,7 @@ LAYOUT = {
     "input_params": dict.fromkeys(range(7), "8s"),
     "conv_params": dict.fromkeys(range(13), "8s"),
 }
+NODE_ATTRIBUTES = {"Conv": "conv_attrs", "ConvRelu": "conv_attrs", "MaxPool": "max_pool_attrs"}
 # These prefixes vary across official builds that have identical tasks and
 # graph shapes. The remaining bytes, including command indices, still match.
 VOLATILE_PREFIX = {
@@ -74,10 +76,15 @@ def _value(model, table, slot, encoding):
 def _compare_table(actual, reference, at, rt, table_type, path):
     fields = _present(actual, at)
     if fields != _present(reference, rt) or not fields.issubset(LAYOUT[table_type]):
-        raise ValueError(f"{path} 的字段集合与单卷积对照不一致")
+        raise ValueError(f"{path} 的字段集合与官方对照不一致")
     for slot in sorted(fields):
         encoding = LAYOUT[table_type][slot]
         field = f"{path}.{slot}"
+        if encoding == "node_attrs":
+            op_type = actual._string(at, 1)
+            encoding = NODE_ATTRIBUTES.get(op_type)
+            if encoding is None:
+                raise ValueError(f"{field} 暂无 {op_type} 的属性表定义")
         if isinstance(encoding, list):
             actual_children = tuple(actual._tables(at, slot))
             ref_children = tuple(reference._tables(rt, slot))
@@ -103,7 +110,9 @@ def compare(actual, reference):
     if actual.metadata != reference.metadata:
         raise ValueError("RKNN 末尾的 JSON 图和接口元数据不一致")
     _compare_table(actual, reference, actual._read("<I", 0), reference._read("<I", 0), "model", "model")
-    for name in ("conv.weight", "task", "regcmd", "tempMC11_input", "tempMC11_output"):
+    if actual.buffers.keys() != reference.buffers.keys():
+        raise ValueError("RKNN 数据缓冲区集合不匹配")
+    for name in actual.buffers:
         generated = actual.buffer(name)
         expected = reference.buffer(name)
         if name.startswith("tempMC11_"):

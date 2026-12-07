@@ -64,7 +64,9 @@ def generate(directory: Path) -> None:
     print(f"已生成 {len(images)} 组单卷积用例 {directory.resolve()}")
 
 
-def check(directory: Path, outputs: Path, activation: str, layout: str, atol: float) -> int:
+def check(
+    directory: Path, outputs: Path, activation: str, layout: str, atol: float, *, output_variant: str = "",
+) -> int:
     manifest = json.loads((directory / "manifest.json").read_text())
     cases = manifest["cases"]
     shape = tuple(manifest["output_shape_nchw"])
@@ -76,7 +78,7 @@ def check(directory: Path, outputs: Path, activation: str, layout: str, atol: fl
     worst_error = None
     for name in cases:
         expected_path = directory / name / expected_name
-        actual_path = outputs / name / "rt_output0.npy"
+        actual_path = outputs / name / output_variant / "rt_output0.npy"
         try:
             expected = np.load(expected_path, allow_pickle=False)
             actual = np.load(actual_path, allow_pickle=False)
@@ -101,7 +103,8 @@ def check(directory: Path, outputs: Path, activation: str, layout: str, atol: fl
         worst_error = max_error if worst_error is None else max(worst_error, max_error)
         out_of_tolerance = np.count_nonzero(errors > atol)
         if out_of_tolerance:
-            print(f"FAIL {name} 超容差元素 {out_of_tolerance}/{errors.size}，最大绝对差 {max_error:.6g}")
+            index = tuple(int(i) for i in np.unravel_index(errors.argmax(), errors.shape))
+            print(f"FAIL {name} 超容差元素 {out_of_tolerance}/{errors.size}，最大绝对差 {max_error:.6g}，位置 {index}")
         else:
             passed += 1
             print(f"PASS {name} 最大绝对差 {max_error:.6g}")
@@ -120,6 +123,7 @@ def main() -> int:
     check_parser = commands.add_parser("check", help="对比每组输入的输出张量")
     check_parser.add_argument("directory", type=Path, help="包含 manifest.json 的用例目录")
     check_parser.add_argument("--outputs", type=Path, required=True, help="存放各用例运行结果的目录")
+    check_parser.add_argument("--output-variant", default="", help="每个用例目录内的模型变体子目录")
     check_parser.add_argument("--activation", choices=("relu", "none"), default="relu")
     check_parser.add_argument("--layout", choices=("nchw", "nhwc"), default="nchw")
     check_parser.add_argument("--atol", type=float, default=1e-3, help="逐元素绝对误差容差")
@@ -130,7 +134,9 @@ def main() -> int:
         return 0
     if not np.isfinite(args.atol) or args.atol < 0:
         parser.error("--atol 应为有限的非负数")
-    return check(args.directory, args.outputs, args.activation, args.layout, args.atol)
+    return check(
+        args.directory, args.outputs, args.activation, args.layout, args.atol, output_variant=args.output_variant,
+    )
 
 
 if __name__ == "__main__":

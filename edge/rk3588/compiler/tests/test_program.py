@@ -1,6 +1,9 @@
+from dataclasses import replace
 import unittest
 
-from edge.rk3588.compiler.rk3588_program import (
+from edge.rk3588.compiler.backend.program import (
+    REGISTER,
+    TASK,
     BufferReference,
     DeviceTensor,
     GraphNode,
@@ -8,8 +11,8 @@ from edge.rk3588.compiler.rk3588_program import (
     RegisterWrite,
     TaskProgram,
     assemble_program,
+    single_core_tail,
 )
-from edge.rk3588.compiler.rknn_format import REGISTER, TASK
 
 
 class ProgramAssemblyTest(unittest.TestCase):
@@ -51,6 +54,19 @@ class ProgramAssemblyTest(unittest.TestCase):
     def test_reject_out_of_bounds_binding(self):
         with self.assertRaisesRegex(ValueError, "地址引用越界"):
             assemble_program(self.graph, {}, (self.task(0, 131072),))
+
+    def test_linked_task_points_to_the_next_aligned_command_offset(self):
+        first = self.task(0, 0)
+        first = replace(first, writes=first.writes + single_core_tail(first.enable_mask),
+                        chain_to_next=True)
+        second = self.task(32, 4096)
+        second = replace(second, register_count=3, writes=second.writes + (RegisterWrite(0, 0, 0),))
+        program = assemble_program(self.graph, {}, (first, second))
+        commands = program.buffers["regcmd"]
+        self.assertEqual(REGISTER.unpack_from(commands, 16), (0x10, 128, 0x101))
+        self.assertEqual(REGISTER.unpack_from(commands, 24), (0x14, 3, 0x101))
+        self.assertEqual(program.tasks[1]["regcmd_offset"], 128)
+        self.assertEqual(len(commands), 192)
 
 
 if __name__ == "__main__":
