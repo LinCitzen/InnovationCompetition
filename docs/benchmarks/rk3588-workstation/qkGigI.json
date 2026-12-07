@@ -1,0 +1,95 @@
+{
+  "board_run": "qkGigI",
+  "runtime": "2.5.0",
+  "driver": "0.9.0",
+  "model_sha256": {
+    "Toolkit2": "1a33722f3387d44bacdfb3e506a8cff2954ee0c7e42838f70c7b906b8efa4202",
+    "pool-view": "241868a4023e21bee6b9375d8ffafe1b630ef454347b31f58deced6d6a6d5b07"
+  },
+  "benchmark_sha256": "6bace17c939e1b1a17bd527236df4669b3a37d5d819249238bff1c2bc1a1fce3",
+  "runtime_sha256": "4b6cc575bedf8952b13db4b1190fa3b3d2ac213f00be774ff6ccd19d651970c0",
+  "rounds": 6,
+  "warmup_calls_per_batch": 5,
+  "timed_calls_per_batch": 100,
+  "timed_calls_per_model": 3600,
+  "core_mask": 1,
+  "cases": [
+    "zeros",
+    "ones",
+    "center_impulse",
+    "corner_impulse",
+    "ramp",
+    "random"
+  ],
+  "accuracy": {
+    "atol": 0.001,
+    "pairs": 42,
+    "byte_identical_pairs": 14,
+    "classification_matches_pytorch": true,
+    "max_absolute_error": {
+      "baseline": 0.00019341707229614258,
+      "planned": 0.00023987889289855957,
+      "pair": 0.000244140625
+    }
+  },
+  "models": {
+    "Toolkit2": {
+      "mean_us": 148.07111111111112,
+      "p50_us": 142.0,
+      "p95_us": 192.0,
+      "p99_us": 242.00999999999976,
+      "weights_bytes": 52608,
+      "workspace_bytes": 155648,
+      "dma_bytes": 245760
+    },
+    "pool-view": {
+      "mean_us": 124.71138888888889,
+      "p50_us": 120.0,
+      "p95_us": 169.0,
+      "p99_us": 183.00999999999976,
+      "weights_bytes": 52480,
+      "workspace_bytes": 155840,
+      "dma_bytes": 229376
+    }
+  },
+  "mean_delta_us": -23.35972222222223,
+  "mean_delta_percent": -15.776016028334737,
+  "paired_rounds": [
+    {
+      "round": 1,
+      "toolkit2_mean_us": 145.07166666666666,
+      "pool_view_mean_us": 122.41,
+      "delta_us": -22.66166666666666
+    },
+    {
+      "round": 2,
+      "toolkit2_mean_us": 154.645,
+      "pool_view_mean_us": 132.295,
+      "delta_us": -22.350000000000023
+    },
+    {
+      "round": 3,
+      "toolkit2_mean_us": 147.765,
+      "pool_view_mean_us": 127.42833333333333,
+      "delta_us": -20.33666666666666
+    },
+    {
+      "round": 4,
+      "toolkit2_mean_us": 145.545,
+      "pool_view_mean_us": 122.47166666666666,
+      "delta_us": -23.073333333333323
+    },
+    {
+      "round": 5,
+      "toolkit2_mean_us": 151.94833333333332,
+      "pool_view_mean_us": 121.315,
+      "delta_us": -30.633333333333326
+    },
+    {
+      "round": 6,
+      "toolkit2_mean_us": 143.45166666666665,
+      "pool_view_mean_us": 122.34833333333333,
+      "delta_us": -21.103333333333325
+    }
+  ]
+}
