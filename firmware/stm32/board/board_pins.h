@@ -54,6 +54,16 @@
 #define BOARD_LOG_BAUD              115200u
 #define BOARD_LOG_AF                GPIO_AF7_USART3
 
+/* 霸天虎 V1 板载 ESP8266，PB10/W_RX 与 PB11/W_TX 通过跳帽连接 */
+#define WIFI_UART_INSTANCE         USART3
+#define WIFI_UART_PORT             GPIOB
+#define WIFI_UART_PINS             (GPIO_PIN_10 | GPIO_PIN_11)
+#define WIFI_UART_AF               GPIO_AF7_USART3
+#define WIFI_ENABLE_PORT           GPIOE
+#define WIFI_ENABLE_PIN            GPIO_PIN_2
+#define WIFI_RESET_PORT            GPIOG
+#define WIFI_RESET_PIN             GPIO_PIN_15
+
 /* ------------------------------------------------------------------ */
 /* OV2640 DCMI 并口（AF13）                                            */
 /* D0..D7 / PIXCLK / HSYNC / VSYNC                                     */

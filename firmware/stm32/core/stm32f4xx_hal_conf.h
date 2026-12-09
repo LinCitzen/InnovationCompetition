@@ -122,6 +122,10 @@ void assert_failed(uint8_t *file, uint32_t line);
 #include "stm32f4xx_hal_dcmi.h"
 #endif
 
+#ifdef HAL_HCD_MODULE_ENABLED
+#include "stm32f4xx_hal_hcd.h"
+#endif
+
 #ifdef __cplusplus
 }
 #endif

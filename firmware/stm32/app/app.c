@@ -5,6 +5,14 @@
  *   HZF-5M-93 是 USB UVC 摄像头，插在 RK3588 上；STM32 只发 "TRIGGER,<seq>"。
  * APP_CAMERA_MODE == DCMI
  *   并口摄像头（OV2640）接在 STM32 上，采集并缩成 64x64 灰度后发二进制帧。
+ * APP_CAMERA_MODE == USB_PROBE
+ *   在 STM32 的 USB HOST 口枚举摄像头，通过现有串口报告视频描述符。
+ * APP_CAMERA_MODE == USB_UVC
+ *   在 STM32 上采集 USB 摄像头的 YUY2 视频，按键发送 64x64 灰度帧。
+ * APP_CAMERA_MODE == WIFI_PROBE
+ *   用 USART3 验证板载 ESP8266 的 AT 应答，通过 USART1 打印结果。
+ * APP_CAMERA_MODE == WIFI_PREVIEW
+ *   用板载 ESP8266 提供浏览器取景，KEY1 仍经 USART1 向 RK3588 发送图像。
  */
 #include "app.h"
 
@@ -19,6 +27,16 @@
 #if (APP_CAMERA_MODE == APP_CAMERA_MODE_DCMI)
 #include "camera_ov2640.h"
 #include "image_pipeline.h"
+#elif (APP_CAMERA_MODE == APP_CAMERA_MODE_USB_PROBE)
+#include "usb_camera_probe.h"
+#elif APP_USES_USB_UVC
+#include "usb_camera_uvc.h"
+#elif (APP_CAMERA_MODE == APP_CAMERA_MODE_WIFI_PROBE)
+#include "esp8266_probe.h"
+#endif
+
+#if (APP_CAMERA_MODE == APP_CAMERA_MODE_WIFI_PREVIEW)
+#include "esp8266_preview.h"
 #endif
 
 typedef enum
@@ -43,7 +61,7 @@ static uint32_t wait_deadline;
 static volatile bool trigger_req;
 static uint16_t seq;
 
-#if (APP_CAMERA_MODE == APP_CAMERA_MODE_DCMI)
+#if APP_CAMERA_MODE == APP_CAMERA_MODE_DCMI || APP_USES_USB_UVC
 static uint8_t gray[LINK_IMG_BYTES];
 #endif
 
@@ -53,6 +71,10 @@ static bool led0_level;
 
 static bool hb_on;
 static uint32_t hb_tick;
+
+#if (APP_CAMERA_MODE == APP_CAMERA_MODE_WIFI_PREVIEW)
+static bool preview_started;
+#endif
 
 /* ------------------------------------------------------------------ */
 
@@ -113,6 +135,7 @@ static void enter_error(const char *why)
     state_tick = HAL_GetTick();
 }
 
+#if (APP_CAMERA_MODE != APP_CAMERA_MODE_USB_PROBE && APP_CAMERA_MODE != APP_CAMERA_MODE_WIFI_PROBE)
 static void next_seq(void)
 {
     seq++;
@@ -127,6 +150,7 @@ static void wait_for_result(void)
     wait_deadline = HAL_GetTick() + APP_WAIT_TIMEOUT_MS;
     app_state = APP_ST_WAIT_RESULT;
 }
+#endif
 
 #if (APP_CAMERA_MODE == APP_CAMERA_MODE_DCMI)
 static void start_shot(void)
@@ -167,6 +191,34 @@ static void start_shot(void)
     (void)dt_cap;
     (void)t_send;
 
+    wait_for_result();
+}
+#elif (APP_CAMERA_MODE == APP_CAMERA_MODE_USB_PROBE)
+static void start_shot(void)
+{
+    usb_camera_probe_report();
+}
+#elif (APP_CAMERA_MODE == APP_CAMERA_MODE_WIFI_PROBE)
+static void start_shot(void)
+{
+    led0_set(esp8266_probe_run() ? LED_ON : LED_OFF);
+}
+#elif APP_USES_USB_UVC
+static void start_shot(void)
+{
+    if (!usb_camera_uvc_capture(gray))
+    {
+        enter_error("capture");
+        return;
+    }
+
+    next_seq();
+    if (link_send_image(seq, gray, LINK_IMG_BYTES) != 0)
+    {
+        (void)link_send_text("USBHOST,SERIAL_SEND_ERROR\n");
+        enter_error("send");
+        return;
+    }
     wait_for_result();
 }
 #else
@@ -236,6 +288,13 @@ static void handle_event(const link_event_t *evt)
         break;
     case LINK_EVT_PING:
         (void)link_send_text("PONG\n");
+#if (APP_CAMERA_MODE == APP_CAMERA_MODE_WIFI_PROBE)
+        /* PING,1 allows a PC to request the same test as KEY1. */
+        if (evt->seq != 0u)
+        {
+            trigger_req = true;
+        }
+#endif
         break;
     default:
         break;
@@ -274,6 +333,22 @@ void app_init(void)
         state_tick = HAL_GetTick();
         led0_set(LED_FAST);
     }
+#elif (APP_CAMERA_MODE == APP_CAMERA_MODE_USB_PROBE)
+    (void)link_send_text("HELLO,STM32F407,USB_HOST_PROBE\n");
+    usb_camera_probe_init();
+    app_state = APP_ST_IDLE;
+    state_tick = HAL_GetTick();
+#elif APP_USES_USB_UVC
+    (void)link_send_text("HELLO,STM32F407,USB_UVC,YUY2\n");
+    usb_camera_uvc_init();
+    app_state = APP_ST_IDLE;
+    state_tick = HAL_GetTick();
+#elif (APP_CAMERA_MODE == APP_CAMERA_MODE_WIFI_PROBE)
+    (void)link_send_text("HELLO,STM32F407,WIFI_PROBE\n");
+    esp8266_probe_init();
+    app_state = APP_ST_IDLE;
+    state_tick = HAL_GetTick();
+    (void)link_send_text("READY\n");
 #else
     (void)link_send_text("HELLO,STM32F407,TRIGGER\n");
     app_state = APP_ST_IDLE;
@@ -287,6 +362,12 @@ void app_task(void)
 {
     link_event_t evt;
     uint32_t now = HAL_GetTick();
+
+#if (APP_CAMERA_MODE == APP_CAMERA_MODE_USB_PROBE)
+    usb_camera_probe_poll();
+#elif APP_USES_USB_UVC
+    usb_camera_uvc_poll();
+#endif
 
     switch (app_state)
     {
@@ -349,6 +430,17 @@ void app_task(void)
     }
 
     led_service();
+
+#if (APP_CAMERA_MODE == APP_CAMERA_MODE_WIFI_PREVIEW)
+    /* Let the USB camera finish its control transfers before enabling Wi-Fi. */
+    if (!preview_started && app_state == APP_ST_IDLE &&
+        (usb_camera_uvc_ready() || now - state_tick >= 4000u))
+    {
+        esp8266_preview_init();
+        preview_started = true;
+    }
+    esp8266_preview_poll(app_state == APP_ST_IDLE && !trigger_req);
+#endif
 }
 
 void app_trigger_from_isr(void)
