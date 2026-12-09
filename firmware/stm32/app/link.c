@@ -208,6 +208,9 @@ void HAL_UART_MspInit(UART_HandleTypeDef *huart)
 
     HAL_NVIC_SetPriority(LINK_UART_IRQn, 6, 0);
     HAL_NVIC_EnableIRQ(LINK_UART_IRQn);
+    /* HAL needs the TX DMA interrupt to arm USART transmission completion. */
+    HAL_NVIC_SetPriority(LINK_UART_TX_DMA_IRQn, 6, 0);
+    HAL_NVIC_EnableIRQ(LINK_UART_TX_DMA_IRQn);
     HAL_NVIC_SetPriority(DMA2_Stream5_IRQn, 6, 0);
     HAL_NVIC_EnableIRQ(DMA2_Stream5_IRQn);
 }

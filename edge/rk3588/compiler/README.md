@@ -70,6 +70,9 @@ cmake --build "$build_dir" --parallel 3
 
 命令打印 `local/tpu-mlir-top/workstation-*/` 下的输出目录，其中包括 `workstation_rk.mlir`、ONNX、配套 NPZ 和对拍日志。将 `case_dir` 设为打印的目录，生成板测用的重排折叠版。
 
+导出训练版时，在上面的 `run_workstation_top` 命令追加 `--checkpoint /实际路径/workstation-trained.pt`。
+该文件由 `torch.save(model.state_dict(), path)` 保存。导出的 ONNX 和 PyTorch 对拍结果会使用同一组权重。
+
 ```bash
 case_dir="$PWD/local/tpu-mlir-top/workstation-XXXXXX"
 "$tpu_bin/python" -B -m edge.rk3588.compiler.tools.compile_rknn \

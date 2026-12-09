@@ -13,9 +13,12 @@ import torch
 from edge.rk3588.workstation.model import IMAGE_SIZE, WorkstationCNN
 
 
-def export_fixture(output_dir: Path):
+def export_fixture(output_dir: Path, checkpoint: Path | None = None):
     torch.manual_seed(0)
-    model = WorkstationCNN().eval()
+    model = WorkstationCNN()
+    if checkpoint is not None:
+        model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
+    model.eval()
     image = torch.linspace(0, 1, steps=IMAGE_SIZE**2, dtype=torch.float32)
     image = image.reshape(1, 1, IMAGE_SIZE, IMAGE_SIZE)
 
@@ -110,6 +113,7 @@ def main():
     parser.add_argument("tpu_bin", type=Path, help="TPU-MLIR 虚拟环境的 bin 目录")
     parser.add_argument("--output-root", type=Path, default=Path("local/tpu-mlir-top"))
     parser.add_argument("--rk-opt", type=Path, help="TOP 核验通过后用该工具执行 RK 下降")
+    parser.add_argument("--checkpoint", type=Path, help="训练保存的 WorkstationCNN state_dict")
     args = parser.parse_args()
     tpu_bin = args.tpu_bin.resolve()
     if not (tpu_bin / "model_transform").is_file() or not (tpu_bin / "python").is_file():
@@ -117,12 +121,14 @@ def main():
     rk_opt = args.rk_opt.resolve() if args.rk_opt else None
     if rk_opt and not rk_opt.is_file():
         parser.error("--rk-opt 应指向构建好的 rk-opt 可执行文件")
+    if args.checkpoint is not None and not args.checkpoint.is_file():
+        parser.error("--checkpoint 应指向训练保存的 state_dict 文件")
 
     output_root = args.output_root.resolve()
     output_root.mkdir(parents=True, exist_ok=True)
     output_dir = Path(mkdtemp(prefix="workstation-", dir=output_root))
     print(f"实验目录 {output_dir}", flush=True)
-    export_fixture(output_dir)
+    export_fixture(output_dir, args.checkpoint)
     run_toolchain(output_dir, tpu_bin)
     verify_outputs(output_dir)
     if rk_opt:

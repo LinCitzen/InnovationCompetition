@@ -18,11 +18,10 @@ local/venv-rknn-2.5.0/bin/python edge/rk3588/workstation/model.py
 
 预期输出形状为 `(1, 3)`，并看到 `本地前向验证通过`。这一步用合成灰度图验证计算图和张量形状，分类效果在训练后用实拍照片检验。
 
-## 实施步骤
+## 实拍数据与模型训练
 
-1. 定义模型并验证本地前向，确定输入形状和类别顺序。
-2. 从 COCO 2017 标注挑选瓶子和杯子图片，按标注框裁图。自采空工位图片，留出独立场地的实拍照片做最终测试，数据存放到 `local/`。[COCO 数据下载](https://cocodataset.org/#download) · [类别说明](https://docs.ultralytics.com/datasets/detect/coco/)
-3. 在电脑上从头训练，检查各类别在实拍测试集上的识别结果。
-4. 用训练好的权重导出 ONNX，完成官方 RKNN 编译、模拟核对和真机测试。
-5. 把同一个 ONNX 导入 TPU-MLIR 的 TOP，从 `top.Conv` 开始做目标 lowering 和 CodeGen，在 3588 上验证生成的 NPU 任务与参考输出。
-6. 接进拍照和 STM32 触发流程，用同一个模型展示识别闭环，并记录触发到反馈的时间。
+1. 用 STM32 取景和按键采图，将 RK3588 保存的原始 PGM 按 `empty`、`bottle`、`cup` 和采集场景整理到 `local/`。 [采集与交付步骤](../../../docs/工位识别系统使用说明.md#5-队友采集训练集)
+2. 在电脑上从头训练。按采集场景划分训练、验证和测试集，检查各类别对独立实拍图的识别结果。
+3. 保存 `WorkstationCNN.state_dict()`。用 `run_workstation_top --checkpoint` 导出 ONNX，继而生成自研 RKNN，再用同一张实拍图对照 PyTorch 和 NPU 的分数。 [训练模型部署步骤](../../../docs/工位识别系统使用说明.md#6-下一步训练和部署)
+
+当前联调用模型使用固定随机权重。链路验证覆盖采图、保存、推理回包和点灯，分类准确率在训练后验收。
